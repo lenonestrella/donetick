@@ -1,6 +1,6 @@
 # Email Notifications — Feature Plan
 
-2026-11-25 · Status: planned, not implemented. Working copy: https://claude.ai/artifact/8yxwiCAjB9kAtStmtU8DSE
+2026-11-25 · Status: implemented 2026-11-28 (see Implementation notes; `FORK.md` → Email notifications is the source of truth). Original working copy: https://claude.ai/artifact/8yxwiCAjB9kAtStmtU8DSE
 
 ## Summary
 
@@ -62,11 +62,24 @@ All five open questions were settled by the owner on 2026-11-25; each kept the p
 
 | Topic | Decision | Consequence |
 | --- | --- | --- |
-| Digest Plus gate | Keep upstream's Plus gate | Email digests only reach Plus users (on self-hosted: accounts with `expiration` set). No extra flag or code. |
+| Digest Plus gate | Keep upstream's Plus gate | No extra flag or code. Correction found while implementing: self-hosted instances treat every user as Plus for digests (`plusMemberSQL` returns `TRUE` when not donetick.com), so on this fork every user with Email as their channel gets email digests. |
 | Failed sends | Accept upstream behavior, log only | A failed SMTP/SMTP2Go send is logged and the row is marked sent; no retry. Same as every other channel. |
 | Sending limits | No fork-side limit; document the risk | `FORK.md` and the user guide note provider quotas (SMTP2Go free tier: 1,000 emails/month). |
 | Language | English only | Subjects and bodies are English, like the reset-password email. No backend translation files. |
 | Flag name | `DT_FORK_EMAIL_NOTIFICATIONS` | Config key `fork.email_notifications` in the fork-owned `ForkConfig` struct; future fork flags go there too. |
+
+## Implementation notes
+
+Built as designed, with these differences:
+
+- **Config**: no `init()`/`viper.SetDefault` was needed. `LoadConfig` enables `viper.ExperimentalBindStruct()`, which binds `DT_FORK_EMAIL_NOTIFICATIONS` from the struct alone (covered by `config/config_fork_test.go`).
+- **Sender choice**: no separate `NewNotificationSender`. `forkemail.NewEmailNotifier` takes upstream's existing `email.Sender` and asserts it to `email.NotificationSender`, so password resets and notifications always share one provider and its credentials.
+- **Effective flag** also requires `email.email` (the From address).
+- **Hook API**: `forkemail.Send`, `TargetFor(*User)` (reads the flag itself, so the handler needs no config), `WantsDigest`, and `DigestRows(c, userID, circleID, choreID, at, eventType, title, body, overdue, upcoming)`. `forkemail.Register` is exported so other packages' tests can switch the feature on.
+- **Rendering**: only `*` and backticks are stripped from Telegram text; underscores are kept because task names use them. Subject = push title (or "Reminder") plus the task name when the title lacks it.
+- **Feature endpoint** uses the same auth middleware as `/api/v1/users` (JWT or API token).
+- **Frontend**: helpers in `src/fork/notifications/emailChannel.js`, components `EmailChannelOption` and `EmailTargetInfo` in `src/fork/notifications/EmailChannelSettings.jsx`, query in `src/fork/queries/useForkFeatures.js`. The upstream screen got two one-line hooks plus an import, not three: the target input only renders for Telegram/Pushover already. The option is also hidden for users without an email.
+- **Verified live**: settings screen in Chromium with the flag on (option listed, address shown, saved as type 100 with the account email), then a queued reminder delivered by the scheduler through SMTP as a text + HTML email with the task link and HTML-escaped task name.
 
 ## Current state
 

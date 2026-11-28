@@ -26,6 +26,7 @@ import (
 	dRepo "donetick.com/core/internal/device/repo"
 	"donetick.com/core/internal/email"
 	"donetick.com/core/internal/events"
+	"donetick.com/core/internal/forkemail"
 	label "donetick.com/core/internal/label"
 	lRepo "donetick.com/core/internal/label/repo"
 	"donetick.com/core/internal/mcp"
@@ -225,6 +226,8 @@ func main() {
 
 		// MCP server
 		fx.Provide(mcp.NewHandler),
+
+		forkemail.Module, // fork: Email notifications, see FORK.md
 
 		// fx.Invoke(RunApp),
 		fx.Invoke(

@@ -19,6 +19,7 @@ import (
 	cModel "donetick.com/core/internal/circle/model"
 	cRepo "donetick.com/core/internal/circle/repo"
 	"donetick.com/core/internal/email"
+	"donetick.com/core/internal/forkemail"
 	"donetick.com/core/internal/mfa"
 	nModel "donetick.com/core/internal/notifier/model"
 	storage "donetick.com/core/internal/storage"
@@ -1359,6 +1360,14 @@ func (h *Handler) UpdateNotificationTarget(c *gin.Context) {
 		}
 		c.JSON(http.StatusOK, gin.H{})
 		return
+	}
+
+	if req.Type == nModel.NotificationPlatformEmail { // fork: Email notifications, see FORK.md
+		var err error
+		if req.Target, err = forkemail.TargetFor(&currentUser.User); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 	}
 
 	if err := validateNotificationTarget(req.Type, req.Target); err != nil {

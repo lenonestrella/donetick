@@ -11,6 +11,7 @@ import (
 	chRepo "donetick.com/core/internal/chore/repo"
 	cRepo "donetick.com/core/internal/circle/repo"
 	dRepo "donetick.com/core/internal/device/repo"
+	"donetick.com/core/internal/forkemail"
 	nModel "donetick.com/core/internal/notifier/model"
 	nRepo "donetick.com/core/internal/notifier/repo"
 	uModel "donetick.com/core/internal/user/model"
@@ -120,7 +121,7 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 	if err != nil {
 		return false, err
 	}
-	if len(tokens) == 0 {
+	if len(tokens) == 0 && !forkemail.WantsDigest(c, userID) { // fork: Email notifications
 		return false, nil // No device to push a digest to.
 	}
 
@@ -186,6 +187,7 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 			},
 		})
 	}
+	notifications = append(notifications, forkemail.DigestRows(c, userID, circleIDs[0], sentinelChoreID, local.UTC(), string(digestEventType(kind)), title, body, len(overdue), len(upcoming))...) // fork: Email notifications
 	if len(notifications) == 0 {
 		return false, nil
 	}
