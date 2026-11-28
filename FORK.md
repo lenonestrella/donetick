@@ -45,6 +45,15 @@ Section template:
 - **Merge notes**: the docs describe upstream code as of `abcb7a7`. If a merge changes `internal/notifier/`,
   `internal/notifier/dispatch`, the digest/notification planners or notification profiles, update the docs.
 
+## Feature plans (`docs/plans/`)
+- **Purpose**: requirements and technical design for fork features before they are built. A plan describes
+  intent, not shipped behavior; the feature's own section in this file is the source of truth once it lands.
+- **Flag**: none (docs only).
+- **Fork-owned files**: `docs/plans/*.md` (currently `email-notifications.md`, planned, not implemented).
+- **Upstream files touched**: none.
+- **Merge notes**: none. Plans cite upstream file paths and line numbers as of their date; re-check them
+  before implementing after a merge.
+
 ## Claude guidance files
 - **Purpose**: instructions for Claude Code on working in this fork.
 - **Flag**: none.
