@@ -51,6 +51,7 @@ type Config struct {
 	Storage                StorageConfig       `mapstructure:"storage" yaml:"storage"`
 	SingleCircleInstance   bool                `mapstructure:"single_circle_instance" yaml:"single_circle_instance"`
 	DisablePasswordAuth    bool                `mapstructure:"disable_password_auth" yaml:"disable_password_auth"`
+	Fork                   ForkConfig          `mapstructure:"fork" yaml:"fork"` // fork-only settings, see FORK.md
 	Info                   Info
 }
 

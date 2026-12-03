@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"donetick.com/core/internal/events"
+	"donetick.com/core/internal/forkemail"
 	nModel "donetick.com/core/internal/notifier/model"
 	"donetick.com/core/internal/notifier/service/bridgenotifier"
 	"donetick.com/core/internal/notifier/service/discord"
@@ -79,6 +80,9 @@ func (n *Notifier) SendNotification(c context.Context, notification *nModel.Noti
 			log.Error("Neither Bridge nor FCM is initialized, Skipping sending message")
 			return nil
 		}
+
+	case nModel.NotificationPlatformEmail: // fork: Email notifications, see FORK.md
+		err = forkemail.Send(c, notification)
 
 	case nModel.NotificationPlatformWebhook:
 		// TODO: Implement webhook notification

@@ -88,7 +88,7 @@ Digests are short summaries sent to your phone instead of one message per task.
 
 Choose when they arrive under **Digest Delivery Time**. The time is in the timezone of your Donetick profile. If there is nothing to report, no digest is sent.
 
-Digests are sent to phones with the Donetick app and notifications turned on. They are not sent to Telegram or Pushover.
+Digests are sent to phones with the Donetick app and notifications turned on. If Email is your notification service, they are also emailed to you. They are not sent to Telegram or Pushover.
 
 ## Setting reminders on a task
 
@@ -125,6 +125,17 @@ You can also receive notifications outside the Donetick app. Go to **Settings �
 
 1. Enter your Pushover **User key**.
 2. Save.
+
+**Email**
+
+Email appears in the list only when the server administrator has turned it on (see *For administrators* below) and your account has an email address.
+
+1. Choose **Email**. The screen shows the address emails will go to: always your account email. To use a different address, change your account email.
+2. Save.
+
+You get one email per notification, with a link to the task. Digests are emailed too.
+
+*For administrators:* set `DT_FORK_EMAIL_NOTIFICATIONS=true` and configure sending, either SMTP (`DT_EMAIL_HOST`, `DT_EMAIL_PORT`, `DT_EMAIL_EMAIL`, and `DT_EMAIL_USER`/`DT_EMAIL_KEY` if the server needs a login) or SMTP2Go (`DT_EMAIL_PROVIDER=smtp2go`, `DT_EMAIL_KEY` = API key, `DT_EMAIL_EMAIL` = a verified sender). Set `DT_EMAIL_APP_HOST` to the app's public URL so emails link to tasks. Without email configured, the option stays hidden. Every notification is its own email, so a busy circle can use up a provider's quota quickly (SMTP2Go's free plan allows 1,000 emails a month). A send that fails is logged and not retried.
 
 **Webhooks** sends your task notifications through your circle's webhook connection instead. A circle admin sets this up under **Settings → Integrations → Circle webhooks**.
 
