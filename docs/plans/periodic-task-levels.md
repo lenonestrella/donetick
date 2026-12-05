@@ -127,7 +127,7 @@ otherwise                          → unacceptable
 | FR24 | Next to the date chip, which keeps its current text, a level chip shows the level name and the time to the next level: "Desirable · acceptable in 3d", "Acceptable · unacceptable in 5d", "Unacceptable · 5d" (days since it became unacceptable). The name is always written out, never color alone. No level chip while pre-due. |
 | FR25 | **Grouping**: in the "smart" (default) and "due date" groupings, tasks in desirable, acceptable or unacceptable go into three groups shown where Overdue is today, in the order Unacceptable, Acceptable, Desirable, followed by Overdue (tasks without levels). Pre-due tasks with levels stay in the normal date groups. Within a level group, the task that entered the level earliest comes first. Tasks in upstream's Started and Pending approval groups stay there, with their level chip. |
 | FR26 | **Edit page** (Repeat section, eligible types only): a "Tolerance levels" switch with two inputs, "Acceptable after day X" and "Unacceptable after day Y", validated as in FR2. Below them a preview line: "If completed today: desirable from Dec 11, acceptable from Dec 19, unacceptable from Jan 4." With the switch on, "repeat from completion date" is selected and locked. |
-| FR27 | The quick-add dialog has no levels; they are set on the full edit page only. |
+| FR27 | The quick-add dialog shows the same switch, inputs and preview as the edit page once an eligible repeat is picked (added 2026-12-05 at the owner's request; originally excluded). |
 | FR28 | **Task detail page**: shows the current level and the dates the next levels start. Each history entry with a recorded level shows it as a colored chip. |
 | FR29 | **Calendar view**: a task's events are colored by level with the FR22 colors. |
 | FR30 | The level updates in the UI as time passes (on the list's normal refresh) and works offline from cached task data, like due dates do today. |
@@ -153,7 +153,6 @@ otherwise                          → unacceptable
 - Levels on fixed-schedule, adaptive, once, no-repeat, trigger and always tasks.
 - A "Level" condition in the filter builder (not now).
 - Changes to the dashboard insight cards and the "tasks by assignee" card (unchanged).
-- Levels in the quick-add dialog.
 - Points or rewards that depend on the level.
 - Escalating unacceptable tasks to the whole circle or to admins; adding other people's unacceptable tasks to
   digests.
@@ -191,7 +190,7 @@ Settled by the owner on 2026-12-04.
 | Where shown | Date chip, left stripe, level chip with name and countdown | Name always written out. |
 | Grouping | Unacceptable, Acceptable, Desirable groups where Overdue is today | Pre-due tasks stay in date groups. |
 | Filters | Not now | — |
-| Edit page | Switch and two inputs in the Repeat section, with preview; quick-add excluded | "Ok for now". |
+| Edit page | Switch and two inputs in the Repeat section, with preview; quick-add excluded | "Ok for now". Quick-add added later (FR27). |
 | Detail page and calendar | Current level and next boundaries; history chips; calendar colored | — |
 | Dashboard cards | Unchanged | — |
 | Language | English only | — |
