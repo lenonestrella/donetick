@@ -41,6 +41,11 @@ const (
 	NotificationEventDailyDigest NotificationEventType = "daily_digest"
 	// NotificationEventWeeklyDigest sends one message/week previewing the week ahead.
 	NotificationEventWeeklyDigest NotificationEventType = "weekly_digest"
+	// Periodic task levels: a task became acceptable or unacceptable, and the
+	// daily reminder while it stays unacceptable. On by default (see
+	// defaultOnEvents), off under the quiet profile.
+	NotificationEventLevelChange       NotificationEventType = "level_change"
+	NotificationEventUnacceptableDaily NotificationEventType = "unacceptable_daily"
 )
 
 // NotificationOverrides holds only the event types a user explicitly flipped
@@ -103,7 +108,16 @@ var profileDefaults = map[NotificationProfile]NotificationOverrides{
 		NotificationEventOverdueFollowup:     false,
 		NotificationEventDailyDigest:         false,
 		NotificationEventWeeklyDigest:        false,
+		NotificationEventLevelChange:         false,
+		NotificationEventUnacceptableDaily:   false,
 	},
+}
+
+// defaultOnEvents are on for every profile that doesn't set them, including
+// custom: added after profiles existed, they must reach existing users.
+var defaultOnEvents = map[NotificationEventType]bool{
+	NotificationEventLevelChange:       true,
+	NotificationEventUnacceptableDaily: true,
 }
 
 // plusOnlyEvents require an active plus subscription: the ones that cost real
@@ -152,6 +166,8 @@ func AllEventTypes() []NotificationEventType {
 		NotificationEventOverdueFollowup,
 		NotificationEventDailyDigest,
 		NotificationEventWeeklyDigest,
+		NotificationEventLevelChange,
+		NotificationEventUnacceptableDaily,
 	}
 }
 
@@ -202,13 +218,14 @@ func DowngradeToFree(profile NotificationProfile, overrides NotificationOverride
 }
 
 // DefaultsForProfile returns the named profile's defaults. Unknown or Custom
-// profiles return an empty map (nothing enabled) -- see profileDefaults.
+// profiles return an empty map (nothing enabled) -- see profileDefaults --
+// apart from defaultOnEvents, which every profile enables unless it says otherwise.
 func DefaultsForProfile(p NotificationProfile) NotificationOverrides {
-	defaults, ok := profileDefaults[p]
-	if !ok {
-		return NotificationOverrides{}
+	defaults := profileDefaults[p]
+	out := make(NotificationOverrides, len(defaults)+len(defaultOnEvents))
+	for k, v := range defaultOnEvents {
+		out[k] = v
 	}
-	out := make(NotificationOverrides, len(defaults))
 	for k, v := range defaults {
 		out[k] = v
 	}

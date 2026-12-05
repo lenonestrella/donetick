@@ -158,6 +158,10 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 	}
 
 	title, body := formatDigestPayload(kind, overdue, upcoming, local.Location())
+	emailBody := body
+	if ld := splitDigestByLevel(kind, chores, nowUTC, upcomingBefore.UTC()); ld.hasLevels() { // periodic task levels, see digest_levels.go
+		title, body, emailBody = ld.payload(kind, local.Location())
+	}
 
 	notifications := make([]*nModel.Notification, 0, len(tokens))
 	for _, token := range tokens {
@@ -187,7 +191,7 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 			},
 		})
 	}
-	notifications = append(notifications, forkemail.DigestRows(c, userID, circleIDs[0], sentinelChoreID, local.UTC(), string(digestEventType(kind)), title, body, len(overdue), len(upcoming))...) // fork: Email notifications
+	notifications = append(notifications, forkemail.DigestRows(c, userID, circleIDs[0], sentinelChoreID, local.UTC(), string(digestEventType(kind)), title, emailBody, len(overdue), len(upcoming))...) // fork: Email notifications
 	if len(notifications) == 0 {
 		return false, nil
 	}

@@ -842,6 +842,7 @@ func (r *ChoreRepository) SetChorePendingApproval(c context.Context, chore *chMo
 		}
 
 		ch.SyncVersion = nextVersion
+		ch.Level = historyLevel(chore, ch.PerformedAt)
 		if err := tx.Save(ch).Error; err != nil {
 			return err
 		}
@@ -1049,6 +1050,7 @@ func (r *ChoreRepository) CompleteChore(c context.Context, chore *chModel.Chore,
 			}
 		}
 		ch.SyncVersion = nextVersion
+		ch.Level = historyLevel(chore, ch.PerformedAt)
 		if err := tx.Save(ch).Error; err != nil {
 			return err
 		}
@@ -1145,6 +1147,7 @@ func (r *ChoreRepository) SkipChore(c context.Context, chore *chModel.Chore, use
 			return err
 		}
 
+		ch.Level = historyLevel(chore, ch.PerformedAt)
 		if err := tx.Save(ch).Error; err != nil {
 			return err
 		}
@@ -1795,4 +1798,35 @@ func (r *ChoreRepository) UndoChoreAction(c context.Context, choreID int, histor
 
 		return nil
 	})
+}
+
+// historyLevel is the periodic task level a chore was in when it was completed
+// or skipped, for ChoreHistory.Level. Nil for chores without levels.
+func historyLevel(chore *chModel.Chore, performedAt *time.Time) *string {
+	at := time.Now().UTC()
+	if performedAt != nil {
+		at = *performedAt
+	}
+	return chore.LevelPtrAt(at)
+}
+
+// GetActiveChoresWithLevels returns every active chore with periodic task
+// levels and a due date, with what the notification planner
+// needs to resolve recipients (assignees, project and its members).
+func (r *ChoreRepository) GetActiveChoresWithLevels(c context.Context) ([]*chModel.Chore, error) {
+	var chores []*chModel.Chore
+	if err := r.db.WithContext(c).
+		Preload("Assignees").
+		Preload("Project").
+		Where("is_active = ?", true).
+		Where("acceptable_after_days IS NOT NULL AND unacceptable_after_days IS NOT NULL AND next_due_date IS NOT NULL").
+		Find(&chores).Error; err != nil {
+		return nil, err
+	}
+	for _, chore := range chores {
+		if err := access.LoadMembers(c, r.db, chore.Project); err != nil {
+			return nil, err
+		}
+	}
+	return chores, nil
 }

@@ -1,7 +1,8 @@
 # Periodic Task Levels — Requirements
 
-2026-12-04 · Status: requirements agreed with the owner (three question rounds on 2026-12-04). Technical design and
-implementation not started.
+2026-12-04 · Status: implemented 2026-12-05 (see [Implementation notes](#implementation-notes); `FORK.md` →
+Periodic task levels is the source of truth). Requirements agreed with the owner in three question rounds on
+2026-12-04.
 
 ## Summary
 
@@ -207,7 +208,27 @@ Points decided while writing this document, not asked explicitly:
 
 ## Implementation notes
 
-Starting points only; the technical design comes next. Paths and line numbers are as of 2026-12-04.
+Built as specified, with these differences and decisions made while building:
+
+- **Level notifications don't depend on the task's reminder switch.** The editor saves `notification: false`
+  for a task without due-date reminders, so tying level alerts to it would silence most tasks. Turning levels on
+  is the switch (FR16); each person can still turn the two event types off.
+- **Quiet profile**: both level event types are off under "quiet", on under every other profile (custom too).
+- **Validation in the handlers**: upstream's struct-level `ChoreReq` validator is disabled, so `createChore` and
+  `EditChore` call `validateLevelsReq` and answer 400.
+- **Absent vs. off**: the request uses a nested `levels` object (absent = keep, both null = off), as proposed.
+  Kept levels that no longer fit the repeat type are dropped silently on save.
+- **Skip and "Change due date" replan reminders** for tasks with levels only; upstream doesn't replan there.
+- **Daily reminder**: the planner queues the two alerts plus the next daily reminder ahead of time; a 30-minute
+  job queues the next one after each is sent, so there is never more than one pending.
+- **Compact list rows** already use their left bar for priority. While a task is desirable, acceptable or
+  unacceptable the bar shows the level color instead; the priority color returns when it is pre-due.
+- **Frontend timezone math** uses `Intl` (no new dependency) to mirror Go's calendar arithmetic. Both sides run
+  the same case table.
+- **Strings**: editor, chips and detail page strings are in the fork namespace (`fork.json`); the two
+  notification switches are in `settings.json` (English only), because that screen builds its keys there.
+
+Original starting points (paths and line numbers as of 2026-12-04):
 
 **Backend** (`lenonestrella/donetick`)
 

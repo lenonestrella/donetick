@@ -40,10 +40,11 @@ type Scheduler struct {
 	eventsProducer   *events.EventsProducer
 	notificationRepo *nRepo.NotificationRepository
 	digestPlanner    *nps.DigestPlanner
+	levelPlanner     *nps.NotificationPlanner // periodic task levels, see levels_job.go
 	SchedulerJobs    config.SchedulerConfig
 }
 
-func NewScheduler(cfg *config.Config, ur *uRepo.UserRepository, cr *chRepo.ChoreRepository, n *Notifier, nr *nRepo.NotificationRepository, ep *events.EventsProducer, dr *dRepo.DeviceRepository, bs *bridge.Service, dp *nps.DigestPlanner) *Scheduler {
+func NewScheduler(cfg *config.Config, ur *uRepo.UserRepository, cr *chRepo.ChoreRepository, n *Notifier, nr *nRepo.NotificationRepository, ep *events.EventsProducer, dr *dRepo.DeviceRepository, bs *bridge.Service, dp *nps.DigestPlanner, np *nps.NotificationPlanner) *Scheduler {
 	return &Scheduler{
 		choreRepo:        cr,
 		userRepo:         ur,
@@ -54,6 +55,7 @@ func NewScheduler(cfg *config.Config, ur *uRepo.UserRepository, cr *chRepo.Chore
 		notificationRepo: nr,
 		eventsProducer:   ep,
 		digestPlanner:    dp,
+		levelPlanner:     np,
 		SchedulerJobs:    cfg.SchedulerJobs,
 	}
 }
@@ -66,6 +68,7 @@ func (s *Scheduler) Start(c context.Context) {
 	go s.runScheduler(c, " BRIDGE_DEVICE_SYNC_RETRY ", s.retryPendingBridgeDeviceSyncJob, 10*time.Minute)
 	go s.runScheduler(c, " NOTIFICATION_DIGEST ", s.generateDigestsJob, 30*time.Minute)
 	go s.runScheduler(c, " DEVICE_TOKEN_CLEANUP ", s.cleanupInactiveDeviceTokensJob, 24*time.Hour)
+	go s.runScheduler(c, " LEVEL_REMINDERS ", s.planUnacceptableRemindersJob, 30*time.Minute)
 }
 
 // cleanupInactiveDeviceTokensJob removes device registrations whose client has
