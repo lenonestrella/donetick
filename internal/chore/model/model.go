@@ -83,6 +83,8 @@ type Chore struct {
 	Priority               int                        `json:"priority" gorm:"column:priority"`                                                        //
 	CompletionWindow       *int                       `json:"completionWindow,omitempty" gorm:"column:completion_window"`                             // Number seconds before the chore is due that it can be completed
 	Points                 *int                       `json:"points,omitempty" gorm:"column:points"`                                                  // Points for completing the chore
+	AcceptableAfterDays    *int                       `json:"acceptableAfterDays" gorm:"column:acceptable_after_days"`                                // Periodic task levels: acceptable from day N+1 after the anchor (see levels.go)
+	UnacceptableAfterDays  *int                       `json:"unacceptableAfterDays" gorm:"column:unacceptable_after_days"`                            // Periodic task levels: unacceptable from day N+1 after the anchor
 	Description            *string                    `json:"description,omitempty" gorm:"type:text;column:description"`                              // Description of the chore
 	SubTasks               *[]stModel.SubTask         `json:"subTasks,omitempty" gorm:"foreignkey:ChoreID;references:ID"`                             // Subtasks for the chore
 	RequireApproval        bool                       `json:"requireApproval" gorm:"column:require_approval"`                                         // Whether chore completion requires admin approval
@@ -121,6 +123,7 @@ type ChoreHistory struct {
 	CreatedAt   time.Time          `json:"createdAt" gorm:"column:created_at;autoCreateTime;<-:create"` // When the record was created (immutable after insert)
 	Status      ChoreHistoryStatus `json:"status" gorm:"column:status"`                                 // Status of the chore (1=completed, 2=skipped)
 	Points      *int               `json:"points,omitempty" gorm:"column:points"`                       // Points for completing the chore
+	Level       *string            `json:"level,omitempty" gorm:"column:level"`                         // Periodic task level the chore was in when completed or skipped
 	Duration    *int               `json:"duration,omitempty" gorm:"<-:false;-:migration"`              // Duration in seconds calculated from query (read-only, no DB column)
 	SyncVersion int64              `json:"syncVersion" gorm:"column:sync_version;not null;default:0;index:idx_chore_history_sync_version"`
 }

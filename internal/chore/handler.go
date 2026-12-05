@@ -344,6 +344,10 @@ type ChoreReq struct {
 	SectionID    *int                 `json:"sectionId" binding:"omitempty"`
 	ThingTrigger *tModel.ThingTrigger `json:"thingTrigger"`
 	DraftId      *string              `json:"draftId,omitempty"`
+	// Levels sets the periodic task levels. Absent keeps the stored values on
+	// edit (clients that don't know levels never clear them); present with both
+	// thresholds null turns levels off.
+	Levels *ChoreLevelsReq `json:"levels,omitempty"`
 
 	// nextDueDateSet is true when the request has a nextDueDate key, so an
 	// explicit null (remove the due date) can be told apart from an absent field.
@@ -614,6 +618,9 @@ func (h *Handler) createChore(c *gin.Context, currentUser *uModel.UserDetails, c
 	if err := h.validateCompletionActions(c, choreReq.CompletionActions, currentUser.ID); err != nil {
 		return 400, gin.H{"error": err.Error()}
 	}
+	if err := validateLevelsReq(&choreReq); err != nil { // periodic task levels
+		return 400, gin.H{"error": err.Error()}
+	}
 	warnings := setCreateChoreDefaults(&choreReq)
 
 	// The client sends the first due date directly, so it is the one occurrence
@@ -670,6 +677,7 @@ func (h *Handler) createChore(c *gin.Context, currentUser *uModel.UserDetails, c
 	if choreReq.CompletionActions != nil {
 		createdChore.CompletionActions = *choreReq.CompletionActions
 	}
+	applyChoreLevels(createdChore, choreReq.Levels, nil)
 	assigneeIDs := make([]int, 0, len(choreReq.Assignees))
 	for _, assignee := range choreReq.Assignees {
 		assigneeIDs = append(assigneeIDs, assignee.UserID)
@@ -919,6 +927,10 @@ func (h *Handler) EditChore(c *gin.Context) {
 		c.JSON(400, gin.H{"error": err.Error()})
 		return
 	}
+	if err := validateLevelsReq(&choreReq); err != nil { // periodic task levels
+		c.JSON(400, gin.H{"error": err.Error()})
+		return
+	}
 	// Labels are only touched when the request carries them: an update without
 	// labelsV2 keeps the chore's current labels.
 	if choreReq.LabelsV2 != nil {
@@ -1018,6 +1030,7 @@ func (h *Handler) EditChore(c *gin.Context) {
 		ProjectID:              choreReq.ProjectID,
 		Status:                 oldChore.Status,
 	}
+	applyChoreLevels(updatedChore, choreReq.Levels, oldChore)
 
 	assigneeIDs := make([]int, 0, len(choreReq.Assignees))
 	for _, assignee := range choreReq.Assignees {
@@ -2114,6 +2127,9 @@ func (h *Handler) SkipChore(c *gin.Context) {
 		return
 	}
 	h.eventProducer.ChoreSkipped(c, effectiveUser.WebhookURL, updatedChore, &effectiveUser.User)
+	if updatedChore.HasLevels() { // periodic task levels: a skip resets the levels
+		h.nPlanner.GenerateNotifications(c, updatedChore)
+	}
 
 	// Broadcast real-time chore skip event
 	if h.realTimeService != nil {
@@ -2236,6 +2252,12 @@ func (h *Handler) UpdateDueDate(c *gin.Context) {
 	}
 	if err := h.choreRepo.CreateChoreHistory(c, historyEntry); err != nil {
 		logging.FromContext(c).Error("Failed to create reschedule history", "error", err)
+	}
+
+	if chore.HasLevels() { // periodic task levels: move level reminders with the due date
+		if updated, err := h.choreRepo.GetChore(c, chore.ID, currentUser.ID, currentUser.CircleID); err == nil {
+			h.nPlanner.GenerateNotifications(c, updated)
+		}
 	}
 
 	// Broadcast real-time due date update event

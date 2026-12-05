@@ -119,3 +119,19 @@ func (r *NotificationRepository) ExistsNotification(c context.Context, userID in
 	}
 	return count > 0, nil
 }
+
+// HasPendingChoreEvent reports whether chore has an unsent notification whose
+// event type is eventType. The type lives in JSON, so it is matched in Go to
+// stay portable across SQLite and Postgres (as in DeleteChoreReminders).
+func (r *NotificationRepository) HasPendingChoreEvent(c context.Context, choreID int, eventType string) (bool, error) {
+	var notifications []nModel.Notification
+	if err := r.db.WithContext(c).Where("chore_id = ? AND is_sent = ?", choreID, false).Find(&notifications).Error; err != nil {
+		return false, err
+	}
+	for _, notification := range notifications {
+		if t, _ := notification.RawEvent["type"].(string); t == eventType {
+			return true, nil
+		}
+	}
+	return false, nil
+}

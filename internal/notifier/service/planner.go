@@ -103,6 +103,7 @@ func (n *NotificationPlanner) generateNotifications(c context.Context, chore *ch
 		log.Error("Error clearing chore reminders", "error", err)
 		return false
 	}
+	n.planLevelNotifications(c, chore, circleMembers, assignedUser, true) // periodic task levels, see levels.go
 	notifications := make([]*nModel.Notification, 0)
 	if !chore.Notification || chore.FrequencyType == "trigger" {
 
@@ -454,6 +455,10 @@ func AllowedByPreference(pref *uModel.UserNotificationPreference, eventType stri
 		return pref.Enabled(uModel.NotificationEventDailyDigest)
 	case string(uModel.NotificationEventWeeklyDigest):
 		return pref.Enabled(uModel.NotificationEventWeeklyDigest)
+	case string(EventTypeLevelChange):
+		return pref.Enabled(uModel.NotificationEventLevelChange)
+	case string(EventTypeUnacceptableDaily):
+		return pref.Enabled(uModel.NotificationEventUnacceptableDaily)
 	default:
 		return true
 	}
