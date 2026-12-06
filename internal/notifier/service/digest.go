@@ -65,6 +65,7 @@ func (d *DigestPlanner) GenerateDueDigests(c context.Context, now time.Time) (in
 		if local.Hour() != user.DigestHour {
 			continue
 		}
+		logDisabledDigests(c, user, local) // fork: digest diagnostics
 
 		if user.Enabled(uModel.NotificationEventDailyDigest) {
 			if ok, err := d.generateDigest(c, user.ID, local, digestKindDaily); err != nil {
@@ -110,6 +111,7 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 		return false, err
 	}
 	if alreadySent {
+		logDigestSkip(c, userID, local, kind, "already queued for this period") // fork: digest diagnostics
 		return false, nil
 	}
 
@@ -122,6 +124,7 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 		return false, err
 	}
 	if len(tokens) == 0 && !forkemail.WantsDigest(c, userID) { // fork: Email notifications
+		logDigestSkip(c, userID, local, kind, "no phone registered for push and notification channel is not Email")
 		return false, nil // No device to push a digest to.
 	}
 
@@ -130,6 +133,7 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 		return false, err
 	}
 	if len(circles) == 0 {
+		logDigestSkip(c, userID, local, kind, "user is in no circle") // fork: digest diagnostics
 		return false, nil
 	}
 	circleIDs := make([]int, len(circles))
@@ -144,6 +148,7 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 		return false, err
 	}
 	if len(chores) == 0 {
+		logDigestSkip(c, userID, local, kind, "nothing due or overdue") // fork: digest diagnostics
 		return false, nil
 	}
 
@@ -193,12 +198,14 @@ func (d *DigestPlanner) generateDigest(c context.Context, userID int, local time
 	}
 	notifications = append(notifications, forkemail.DigestRows(c, userID, circleIDs[0], sentinelChoreID, local.UTC(), string(digestEventType(kind)), title, emailBody, len(overdue), len(upcoming))...) // fork: Email notifications
 	if len(notifications) == 0 {
+		logDigestSkip(c, userID, local, kind, "no delivery target (empty device tokens)") // fork: digest diagnostics
 		return false, nil
 	}
 
 	if err := d.nRepo.BatchInsertNotifications(notifications); err != nil {
 		return false, err
 	}
+	logDigest(c, userID, local, kind, "queued", "rows", len(notifications), "overdue", len(overdue), "upcoming", len(upcoming)) // fork: digest diagnostics
 	return true, nil
 }
 

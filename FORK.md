@@ -141,6 +141,29 @@ Section template:
   - If upstream changes the notification profiles or adds a profile, give it values for the two level events.
   - `digest.go` and `planner.go` are the likeliest conflicts: re-add the hook lines listed above.
 
+## Digest and notification diagnostics
+- **Purpose**: make a missing digest explainable from the logs. Upstream skips a digest silently in several cases
+  and logs muted notifications only at debug level, which production doesn't print.
+- **Flag**: none, log-only. Adds info lines; nothing else changes.
+- **What gets logged** (info level):
+  - Each time a user is at their digest hour, one line per digest kind: `digest: queued` (rows, overdue,
+    upcoming) or `digest: skipped` with a `reason`: turned off in notification settings (with profile), already
+    queued for this period, no phone registered for push and channel is not Email, user is in no circle,
+    nothing due or overdue, no delivery target. Every line has `user_id`, `kind`, `local_time` and `timezone`.
+    A user with no line on a day never reached their digest hour (check their timezone and digest hour).
+  - `Skipping notification muted by user preference` with `user_id`, `type` and `notification_id`.
+- **Fork-owned files**: `internal/notifier/service/digest_log_fork.go`, `digest_log_fork_test.go` (same
+  package).
+- **Upstream files touched**:
+  - `internal/notifier/service/digest.go`: `logDisabledDigests(c, user, local)` after the digest-hour check in
+    `GenerateDueDigests`; in `generateDigest`, a `logDigestSkip(...)` line before each silent `return false, nil`
+    (five) and a `logDigest(..., "queued", ...)` line before `return true, nil`.
+  - `internal/notifier/scheduler.go`: in `loadAndSendNotificationJob`, the "muted by user preference" line is
+    `log.Infow` (upstream: `log.Debug`), with the notification ID added.
+- **Merge notes**: if upstream adds or moves early returns in `generateDigest`, give each silent one a
+  `logDigestSkip` line. If upstream logs these itself, drop ours. Not logged yet: a failed
+  `MarkNotificationsAsSent` (its error is ignored upstream; the effect is duplicates, not losses).
+
 ## Feature plans (`docs/plans/`)
 - **Purpose**: requirements and technical design for fork features before they are built. A plan describes
   intent, not shipped behavior; the feature's own section in this file is the source of truth once it lands.
