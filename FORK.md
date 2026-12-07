@@ -164,6 +164,24 @@ Section template:
   `logDigestSkip` line. If upstream logs these itself, drop ours. Not logged yet: a failed
   `MarkNotificationsAsSent` (its error is ignored upstream; the effect is duplicates, not losses).
 
+## Unassigned tasks in digests
+- **Purpose**: a task assigned to "Anyone" reminds every circle member who can see it (upstream `planner.go`,
+  `anyoneChoreRecipients`), but upstream digests list only tasks assigned to the user, so "Anyone" tasks never
+  appear in a digest. With the flag, they appear in the digest of every member who can see them.
+- **Flag**: `fork.digest_unassigned_tasks`, env `DT_FORK_DIGEST_UNASSIGNED_TASKS` (default: off). Applies to the
+  daily and the weekly digest, and to their level sections.
+- **Fork-owned files**: `internal/chore/repo/repository_fork.go` (`forkSettings`, `digestAssigneePredicate`),
+  `internal/chore/repo/digest_fork_test.go`.
+- **Upstream files touched**:
+  - `config/config_fork.go` is fork-owned: the `DigestUnassignedTasks` field.
+  - `internal/chore/repo/repository.go`: a `fork forkSettings` field on `ChoreRepository`, `fork:
+    newForkSettings(cfg)` in `NewChoreRepository`, and in `GetChoresForDigest` the `assigned_to = ?` filter
+    replaced by `Where(r.digestAssigneePredicate(userID))`. Visibility still comes from `privacyPredicate`, the
+    same rule reminders use, so private tasks and restricted projects stay hidden.
+- **Merge notes**: if upstream changes the digest query's assignee filter (for example to read
+  `chore_assignees`), move the change into `digestAssigneePredicate`. If upstream starts including "Anyone"
+  tasks itself, drop the flag.
+
 ## Feature plans (`docs/plans/`)
 - **Purpose**: requirements and technical design for fork features before they are built. A plan describes
   intent, not shipped behavior; the feature's own section in this file is the source of truth once it lands.
