@@ -11,4 +11,10 @@ type ForkConfig struct {
 	// pick. Env: DT_FORK_EMAIL_NOTIFICATIONS. Takes effect only when email
 	// sending is configured (see forkemail.Enabled).
 	EmailNotifications bool `mapstructure:"email_notifications" yaml:"email_notifications"`
+
+	// DigestUnassignedTasks puts tasks assigned to "Anyone" in the digest of
+	// every circle member who can see them, as their reminders already go to
+	// everyone. Env: DT_FORK_DIGEST_UNASSIGNED_TASKS. Off: digests list only
+	// the user's own tasks (upstream).
+	DigestUnassignedTasks bool `mapstructure:"digest_unassigned_tasks" yaml:"digest_unassigned_tasks"`
 }

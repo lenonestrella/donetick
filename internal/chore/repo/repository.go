@@ -25,6 +25,7 @@ import (
 type ChoreRepository struct {
 	db     *gorm.DB
 	dbType string
+	fork   forkSettings // fork: see repository_fork.go
 }
 
 // SyncOptions configures sync-aware queries for chores and histories.
@@ -36,7 +37,7 @@ type SyncOptions struct {
 }
 
 func NewChoreRepository(db *gorm.DB, cfg *config.Config) *ChoreRepository {
-	return &ChoreRepository{db: db, dbType: cfg.Database.Type}
+	return &ChoreRepository{db: db, dbType: cfg.Database.Type, fork: newForkSettings(cfg)}
 }
 
 // privacyJoins adds the joins privacyPredicate depends on: the current user's row in
@@ -710,7 +711,7 @@ func (r *ChoreRepository) GetChoresForDigest(c context.Context, userID int, circ
 		Preload("Project").
 		Where("chores.circle_id IN ?", circleIDs).
 		Where("chores.is_active = ?", true).
-		Where("chores.assigned_to = ?", userID).
+		Where(r.digestAssigneePredicate(userID)). // fork: was assigned_to = userID, see repository_fork.go
 		Where("chores.next_due_date IS NOT NULL AND chores.next_due_date < ?", upcomingBefore).
 		Where(privacyPredicate(userID)).
 		Group("chores.id").
